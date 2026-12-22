@@ -1028,7 +1028,125 @@
     .cat-card,.guide-card{border-right:none;padding-left:0;padding-right:0;}
     .compare-dock{flex-wrap:wrap;justify-content:center;padding:12px 16px;}
   }
+
+  /* ---------- Editorial Scroll Reveal & Top 10 Curtain Wipe (Idea 1) ---------- */
+  :root{
+    --ease-editorial:cubic-bezier(0.22,1,0.36,1);
+    --ease-curtain:cubic-bezier(0.77,0,0.175,1);
+  }
+  .entry{position:relative;}
+  .entry-media::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:3;
+    pointer-events:none;
+    background:#E4DFD5;
+    transform-origin:right center;
+    transform:scaleX(0);
+  }
+  .entry.is-lead .entry-media::after{background:var(--accent);}
+  .mobile-rank-badge{z-index:4;}
+
+  html.js-motion .reveal-up{
+    opacity:0;
+    transform:translateY(18px);
+    will-change:opacity,transform;
+  }
+  html.js-motion .reveal-up.is-inview{
+    opacity:1;
+    transform:translateY(0);
+    transition:opacity 0.65s var(--ease-editorial) var(--rd,0ms), transform 0.72s var(--ease-editorial) var(--rd,0ms);
+  }
+
+  /* Hairline draw on Top 10 entries */
+  html.js-motion .entry{border-bottom-color:transparent;}
+  html.js-motion .entry::after{
+    content:"";
+    position:absolute;
+    left:0;
+    right:0;
+    bottom:0;
+    height:1px;
+    background:var(--line);
+    transform-origin:left center;
+    transform:scaleX(0);
+    transition:transform 0.85s var(--ease-editorial) 0.12s;
+  }
+  html.js-motion .entry.is-lead::after{height:1.5px;background:var(--ink);}
+  html.js-motion .entry.is-inview::after{transform:scaleX(1);}
+
+  /* Top 10 Curtain Wipe + Reverse Zoom */
+  html.js-motion .entry .entry-media::after{transform:scaleX(1);}
+  html.js-motion .entry.is-inview .entry-media::after{
+    transform:scaleX(0);
+    transition:transform 0.82s var(--ease-curtain) 0.08s;
+  }
+  html.js-motion .entry .entry-media .entry-img{
+    opacity:0;
+    transform:scale(1.14);
+    will-change:transform,opacity;
+  }
+  html.js-motion .entry.is-inview .entry-media .entry-img{
+    opacity:1;
+    transform:scale(1);
+    transition:opacity 0.35s ease 0.06s, transform 1.05s var(--ease-editorial) 0.12s;
+  }
+  html.js-motion .entry.is-inview .entry-media:hover .entry-img{
+    transform:scale(1.035);
+    transition:transform 0.45s var(--ease-editorial);
+  }
+  html.js-motion .entry .entry-num,
+  html.js-motion .entry .entry-grid > div:last-child{
+    opacity:0;
+    transform:translateY(18px);
+  }
+  html.js-motion .entry.is-inview .entry-num{
+    opacity:1;
+    transform:translateY(0);
+    transition:opacity 0.6s var(--ease-editorial) 0.1s, transform 0.68s var(--ease-editorial) 0.1s;
+  }
+  html.js-motion .entry.is-inview .entry-grid > div:last-child{
+    opacity:1;
+    transform:translateY(0);
+    transition:opacity 0.68s var(--ease-editorial) 0.18s, transform 0.74s var(--ease-editorial) 0.18s;
+  }
+  html.js-motion .entry .mobile-rank-badge{
+    opacity:0;
+    transform:translateY(-6px);
+  }
+  html.js-motion .entry.is-inview .mobile-rank-badge{
+    opacity:1;
+    transform:translateY(0);
+    transition:opacity 0.38s ease 0.52s, transform 0.42s var(--ease-editorial) 0.52s;
+  }
+
+  /* Animated 5-factor precision score bars */
+  html.js-motion .entry .score-fill{
+    transform-origin:left center;
+    transform:scaleX(0);
+  }
+  html.js-motion .entry.is-inview .score-fill{
+    transform:scaleX(1);
+    transition:transform 0.72s var(--ease-editorial) var(--bar-d,0.28s);
+  }
+
+  @media(prefers-reduced-motion:reduce){
+    html.js-motion .reveal-up,
+    html.js-motion .entry .entry-num,
+    html.js-motion .entry .entry-grid > div:last-child,
+    html.js-motion .entry .entry-media .entry-img,
+    html.js-motion .entry .mobile-rank-badge,
+    html.js-motion .entry .score-fill,
+    html.js-motion .entry::after{
+      opacity:1 !important;
+      transform:none !important;
+      transition:none !important;
+    }
+    html.js-motion .entry .entry-media::after{display:none !important;}
+  }
 </style>
+<script>if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('js-motion');}</script>
 
 <script type="application/ld+json">
 {
@@ -1633,7 +1751,7 @@
           <div class="entry-num">01</div>
           <div class="entry-media">
             <span class="mobile-rank-badge">NO. 01</span>
-            <img decoding="async" class="entry-img" src="images/niko-spa.webp" alt="Niko Hair &amp; Head Spa treatment room and Japanese head spa setup" width="560" height="420" loading="eager" fetchpriority="high">
+            <img decoding="async" class="entry-img" src="images/niko-spa.webp?v=2" alt="Niko Hair &amp; Head Spa treatment room and Japanese head spa setup" width="560" height="420" loading="eager" fetchpriority="high">
           </div>
           <div>
             <span class="lead-tag">No. 01 · Overall Top Pick</span>
@@ -2369,10 +2487,62 @@ document.addEventListener('DOMContentLoaded', function() {
       const pct = Math.max(0, Math.min(100, (val / 5) * 100));
       const barTd = document.createElement('td');
       barTd.className = 'score-bar-cell';
-      barTd.innerHTML = '<div class="score-track"><div class="score-fill" style="width:' + pct.toFixed(1) + '%"></div></div>';
+      barTd.innerHTML = '<div class="score-track"><div class="score-fill" style="width:' + pct.toFixed(1) + '%;--bar-d:' + (0.28 + idx * 0.06).toFixed(2) + 's"></div></div>';
       row.insertBefore(barTd, cells[1]);
     });
   });
+
+  /* 3b. Editorial Scroll Reveal & Top 10 Curtain Wipe Observer */
+  function revealElement(el) {
+    if (el) el.classList.add('is-inview');
+  }
+
+  const staggerGroups = [
+    '.cat-card',
+    '.loc-card',
+    '.guide-card',
+    '.faq-item',
+    '.foot-grid > div'
+  ];
+  staggerGroups.forEach(function(sel) {
+    document.querySelectorAll(sel).forEach(function(el, i) {
+      el.classList.add('reveal-up');
+      el.style.setProperty('--rd', Math.min(i * 65, 320) + 'ms');
+    });
+  });
+
+  [
+    '.cat-header',
+    '#ranking .sec-intro',
+    '.rank-bar',
+    '#compare .sec-intro',
+    '#compare .compare-wrap',
+    '#method .method-grid > div',
+    '#locations .sec-intro',
+    '#guides .sec-intro',
+    '.faq-aside'
+  ].forEach(function(sel) {
+    document.querySelectorAll(sel).forEach(function(el, i) {
+      el.classList.add('reveal-up');
+      if (i > 0) el.style.setProperty('--rd', (i * 90) + 'ms');
+    });
+  });
+
+  const revealTargets = document.querySelectorAll('.reveal-up, #entriesList .entry');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(function(obsEntries) {
+      obsEntries.forEach(function(item) {
+        if (item.isIntersecting) {
+          item.target.classList.add('is-inview');
+          io.unobserve(item.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+    revealTargets.forEach(function(el) { io.observe(el); });
+  } else {
+    revealTargets.forEach(revealElement);
+  }
 
   function bindCardAction(el, fn) {
     el.addEventListener('click', fn);
@@ -2416,7 +2586,10 @@ document.addEventListener('DOMContentLoaded', function() {
         show = list.indexOf(activeFilter.value) !== -1;
       }
       entry.classList.toggle('is-hidden', !show);
-      if (show) visibleCount++;
+      if (show) {
+        visibleCount++;
+        if (activeFilter) requestAnimationFrame(function() { revealElement(entry); });
+      }
     });
 
     if (activeFilter) {
@@ -2479,7 +2652,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (mode === 'ambiance') return Number(b.dataset.ambiance) - Number(a.dataset.ambiance) || Number(a.dataset.rank) - Number(b.dataset.rank);
         return Number(a.dataset.rank) - Number(b.dataset.rank);
       });
-      sorted.forEach(function(el) { entriesList.appendChild(el); });
+      sorted.forEach(function(el) { entriesList.appendChild(el); revealElement(el); });
     });
   }
 
@@ -2518,6 +2691,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const target = document.getElementById(row.dataset.target);
         if (!target) return;
         if (target.classList.contains('is-hidden')) resetFilters();
+        revealElement(target);
         target.scrollIntoView({ behavior: 'smooth', block: 'center' });
         target.classList.remove('is-highlighted');
         void target.offsetWidth;
